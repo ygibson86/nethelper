@@ -32,7 +32,7 @@ export function Layout() {
   const saveLabel = saveState.status === 'saving' ? 'Сохранение…' : saveState.status === 'dirty' ? 'Есть несохранённые изменения' : saveState.status === 'error' ? 'Ошибка сохранения' : saveState.status === 'conflict' ? 'Конфликт изменений' : 'Все изменения сохранены'
   const recoveryData = () => {
     const state = useNetHelper.getState()
-    return { version: state.version, manufacturers: state.manufacturers, switches: state.switches, racks: state.racks, groups: state.groups, topologies: state.topologies, corePanels: state.corePanels, settings: state.settings, configTemplates: state.configTemplates }
+    return { version: state.version, manufacturers: state.manufacturers, switches: state.switches, racks: state.racks, groups: state.groups, topologies: state.topologies, corePanels: state.corePanels, settings: state.settings, configTemplates: state.configTemplates, models: state.models }
   }
   const downloadRecovery = () => {
     const blob = new Blob([JSON.stringify(recoveryData(), null, 2)], { type: 'application/json' })

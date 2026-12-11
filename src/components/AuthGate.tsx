@@ -18,6 +18,7 @@ function snapshot(state: AppData): AppData {
     corePanels: state.corePanels,
     settings: state.settings,
     configTemplates: state.configTemplates,
+    models: state.models,
   }
 }
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { AppData, AppSettings, ConfigTemplate, CorePanel, Manufacturer, NetworkSwitch, Rack, Topology } from './types'
+import type { AppData, AppSettings, ConfigTemplate, CorePanel, DeviceModel, DeviceType, Manufacturer, NetworkSwitch, Rack, Topology } from './types'
 import { importedRacks, importedSwitches } from './importedInfrastructure'
 import { applyCoreLayout, inferCoreRows } from './coreLayouts'
 
@@ -140,6 +140,7 @@ const initialData: AppData = {
   corePanels: [],
   settings: { theme: 'dark', fontSize: 15, portsPerRow: 24, pingEnabled: false },
   configTemplates: importedTemplates,
+  models: [],
 }
 
 
@@ -168,6 +169,11 @@ interface NetHelperStore extends AppData {
   addManufacturer: (input: Omit<Manufacturer, 'id'>) => void
   updateManufacturer: (id: string, patch: Partial<Manufacturer>) => void
   deleteManufacturer: (id: string) => void
+  addModel: (input: Omit<DeviceModel, 'id'>) => string
+  updateModel: (id: string, patch: Partial<Omit<DeviceModel, 'id'>>) => void
+  deleteModel: (id: string) => void
+  /** Добавляет модель в справочник, если такой ещё нет. Возвращает id модели или null. */
+  rememberModel: (input: { manufacturerId: string; name: string; deviceType: DeviceType }) => string | null
   updateSettings: (patch: Partial<AppSettings>) => void
   addConfigTemplate: (input: Omit<ConfigTemplate, 'id' | 'updatedAt'>) => void
   updateConfigTemplate: (id: string, patch: Partial<Omit<ConfigTemplate, 'id'>>) => void
@@ -281,7 +287,29 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
   }),
   deleteManufacturer: (id) => {
     if (get().switches.some((item) => item.manufacturerId === id) || get().topologies.some((topology) => topology.nodes.some((node) => node.manufacturerId === id))) return
-    set((state) => ({ manufacturers: state.manufacturers.filter((item) => item.id !== id) }))
+    set((state) => ({
+      manufacturers: state.manufacturers.filter((item) => item.id !== id),
+      // Модели удалённого производителя больше не к чему привязать.
+      models: (state.models ?? []).filter((model) => model.manufacturerId !== id),
+    }))
+  },
+  addModel: (input) => {
+    const model: DeviceModel = { ...input, id: uid('model') }
+    set((state) => ({ models: [...(state.models ?? []), model] }))
+    return model.id
+  },
+  updateModel: (id, patch) => set((state) => ({ models: (state.models ?? []).map((model) => model.id === id ? { ...model, ...patch } : model) })),
+  deleteModel: (id) => set((state) => ({ models: (state.models ?? []).filter((model) => model.id !== id) })),
+  rememberModel: ({ manufacturerId, name, deviceType }) => {
+    const trimmed = name.trim()
+    if (!trimmed) return null
+    const existing = (get().models ?? []).find((model) => model.manufacturerId === manufacturerId && model.name.trim().toLowerCase() === trimmed.toLowerCase())
+    if (existing) {
+      // Модель уже есть — при необходимости расширяем список типов оборудования.
+      if (!existing.deviceTypes.includes(deviceType)) set((state) => ({ models: (state.models ?? []).map((model) => model.id === existing.id ? { ...model, deviceTypes: [...model.deviceTypes, deviceType] } : model) }))
+      return existing.id
+    }
+    return get().addModel({ manufacturerId, name: trimmed, deviceTypes: [deviceType] })
   },
   updateSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
   addConfigTemplate: (input) => set((state) => ({ configTemplates: [...state.configTemplates, { ...input, id: uid('tpl'), updatedAt: new Date().toISOString() }] })),
@@ -298,6 +326,7 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
         return matches.length === 1 ? { ...node, switchId: matches[0].id } : node
       }) })),
       configTemplates: Array.isArray(data.configTemplates) ? data.configTemplates : [],
+      models: Array.isArray(data.models) ? data.models : [],
     })
   },
   resetData: () => set({ ...initialData }),
@@ -335,6 +364,7 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
         }
       }),
       configTemplates: Array.isArray(data.configTemplates) ? data.configTemplates : [],
+      models: Array.isArray(data.models) ? data.models : [],
     }
   },
 }))

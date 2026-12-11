@@ -16,4 +16,6 @@ export const dataSchema = z.object({
   corePanels: z.array(z.object({ id, switchId: id, model: text, ports: z.array(z.object({ id, identifier: text, status: z.enum(['active', 'inactive', 'disabled']), ip: z.string().max(256), label: text })), rows: z.array(z.object({ id, label: text, portIds: z.array(id) })), layoutTemplate: z.enum(['single-28', 'stacked-56', 'custom']) })),
   settings: z.object({ theme: z.enum(['dark', 'light']), fontSize: z.number().min(12).max(24), portsPerRow: z.number().int().min(1).max(128), pingEnabled: z.boolean().optional() }),
   configTemplates: z.array(z.object({ id, vendor: z.enum(['eltex', 'cisco']), title: text, description: text, body: text, updatedAt: z.string().max(128), favorite: z.boolean().optional() })),
+  // Справочник моделей необязателен: старые данные и свободный ввод модели продолжают работать.
+  models: z.array(z.object({ id, manufacturerId: id, name: z.string().min(1).max(128), deviceTypes: z.array(deviceType) })).optional(),
 }).strict()

@@ -1,7 +1,7 @@
 import type { AppData } from './types'
 
 export function appSnapshot(data: AppData): AppData {
-  return structuredClone({ version: data.version, manufacturers: data.manufacturers, switches: data.switches, racks: data.racks, groups: data.groups, topologies: data.topologies, corePanels: data.corePanels, settings: data.settings, configTemplates: data.configTemplates })
+  return structuredClone({ version: data.version, manufacturers: data.manufacturers, switches: data.switches, racks: data.racks, groups: data.groups, topologies: data.topologies, corePanels: data.corePanels, settings: data.settings, configTemplates: data.configTemplates, models: data.models })
 }
 
 export function downloadBackup(data: AppData, prefix = 'nethelper-backup') {

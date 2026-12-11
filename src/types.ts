@@ -125,6 +125,21 @@ export interface ConfigTemplate {
   favorite?: boolean
 }
 
+/**
+ * Модель оборудования из справочника.
+ * Справочник необязателен: поле `model` у устройства остаётся свободным текстом,
+ * поэтому старые данные и импорт без справочника продолжают работать.
+ */
+export interface DeviceModel {
+  id: string
+  /** Производитель, к которому относится модель. */
+  manufacturerId: string
+  /** Название модели так, как его пишут на устройстве. */
+  name: string
+  /** Типы оборудования, для которых применима модель. */
+  deviceTypes: DeviceType[]
+}
+
 export interface AppData {
   version: number
   manufacturers: Manufacturer[]
@@ -135,4 +150,6 @@ export interface AppData {
   corePanels: CorePanel[]
   settings: AppSettings
   configTemplates: ConfigTemplate[]
+  /** Справочник моделей. Необязателен: если его нет, работают свободные значения. */
+  models?: DeviceModel[]
 }

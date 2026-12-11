@@ -8,6 +8,7 @@ import { SafeAction } from '../components/SafeAction'
 import { WebInterfaceLink } from '../components/WebInterfaceLink'
 import { pingHosts } from '../api'
 import { accessPoints, accessPointsCsv, buildApImport, isValidIpv4, isValidMac, normalizeMac, resolveUplink, type ApImportPlan } from '../accessPoints'
+import { modelOptions } from '../modelOptions'
 import { STALE_AFTER_MS } from '../usePing'
 import { normalizeWebUrl } from '../webUrl'
 
@@ -16,9 +17,9 @@ type PingState = { status: 'checking' | 'up' | 'down' | 'stale' | 'unknown'; rtt
 
 const PING_INTERVAL_MS = 30_000
 const PING_BATCH = 64
-const AP_MODELS = ['WEP-30', 'WOL-30']
-
-const emptyForm = { hostname: '', location: '', ip: '', mac: '', switchId: '', port: '', model: '', note: '', webUrl: '' }
+// Специальное значение пункта «Добавить модель…» в списке моделей.
+const ADD_MODEL = '__add_model__'
+const emptyForm = { hostname: '', location: '', ip: '', mac: '', switchId: '', port: '', model: '', note: '', webUrl: '', manufacturerId: 'eltex' }
 
 function switchOptions(devices: NetworkSwitch[], selfId?: string) {
   return devices
@@ -27,7 +28,7 @@ function switchOptions(devices: NetworkSwitch[], selfId?: string) {
 }
 
 export function AccessPointsPage() {
-  const { switches, topologies, addAccessPoint, updateSwitch, deleteSwitch, mergeAccessPoints } = useNetHelper()
+  const { switches, topologies, models, addAccessPoint, updateSwitch, deleteSwitch, mergeAccessPoints, rememberModel } = useNetHelper()
   const navigate = useNavigate()
   const points = useMemo(() => accessPoints(switches), [switches])
   const { search } = useLocation()
@@ -42,6 +43,8 @@ export function AccessPointsPage() {
   const [importPlan, setImportPlan] = useState<ApImportPlan | null>(null)
   const [importName, setImportName] = useState('')
   const [importError, setImportError] = useState('')
+  /** Черновик новой модели: показывается отдельным окном по пункту «Добавить модель…». */
+  const [newModel, setNewModel] = useState<string | null>(null)
   const [ping, setPing] = useState<Record<string, PingState>>({})
   const [pingsActive, setPingsActive] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -180,7 +183,7 @@ export function AccessPointsPage() {
 
   const openAdd = () => {
     setEditing(null)
-    setForm({ ...emptyForm, model: AP_MODELS[0] })
+    setForm({ ...emptyForm, model: '' })
     setFormError('')
     setAdding(true)
   }
@@ -195,6 +198,7 @@ export function AccessPointsPage() {
       ip: device.ip,
       mac: device.mac ?? '',
       switchId: uplink?.switchDevice?.id ?? '',
+      manufacturerId: device.manufacturerId || 'eltex',
       port: uplink?.port ?? '',
       model: device.model,
       note: device.note ?? '',
@@ -271,6 +275,16 @@ export function AccessPointsPage() {
   const applyImport = () => {
     if (!importPlan) return
     mergeAccessPoints(importPlan.create, importPlan.update)
+    // Модели из импорта пополняют справочник: новые значения находятся автоматически.
+    const seen = new Set<string>()
+    for (const point of [...importPlan.create, ...importPlan.update.map((item) => item.patch)]) {
+      const model = (point.model ?? '').trim()
+      if (!model) continue
+      const key = model.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      rememberModel({ manufacturerId: 'eltex', name: model, deviceType: 'access-point' })
+    }
     setImportPlan(null)
     setImportName('')
   }
@@ -371,7 +385,7 @@ export function AccessPointsPage() {
               <strong>{uplink?.switchDevice?.hostname ?? uplink?.address ?? 'Не привязана'}</strong>
               <span className="ap-detail-port">{uplink?.port ? `порт ${uplink.port}` : 'порт не указан'}</span>
             </div>
-            <p className="ap-detail-hint">{uplink?.switchDevice ? `${uplink.switchDevice.ip} · ${uplink.switchDevice.model || 'модель не указана'}` : uplink?.address ? 'Коммутатор не найден в инвентаре: доступен только адрес и порт.' : 'Укажите коммутатор и порт в карточке точки.'}</p>
+            <p className="ap-detail-hint">{uplink?.switchDevice ? uplink.switchDevice.ip : uplink?.address ? 'Коммутатор не найден в инвентаре: доступен только адрес и порт.' : 'Укажите коммутатор и порт в карточке точки.'}</p>
             <div className="ap-detail-actions">
               <button className="button primary" disabled={!uplink?.switchDevice} onClick={() => uplink?.switchDevice && openTerminal(uplink.switchDevice.id)}><Terminal size={17} /> Терминал коммутатора</button>
               <button className="button" disabled={!uplink?.switchDevice} onClick={() => uplink?.switchDevice && openSwitchCard(uplink.switchDevice.id)}>Коммутатор в шкафу</button>
@@ -401,7 +415,7 @@ export function AccessPointsPage() {
         <label>Место установки<input value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} placeholder="Кабинет 101, потолок" /></label>
         <label>IP-адрес<input value={form.ip} onChange={(event) => setForm({ ...form, ip: event.target.value })} placeholder="10.109.41.21" /></label>
         <label>MAC<input value={form.mac} onChange={(event) => setForm({ ...form, mac: event.target.value })} onBlur={() => setForm({ ...form, mac: normalizeMac(form.mac) ?? form.mac })} placeholder="AA:BB:CC:DD:EE:FF" /></label>
-        <label>Модель<input list="ap-models" value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} placeholder="WEP-30" /><datalist id="ap-models">{AP_MODELS.map((model) => <option key={model} value={model} />)}</datalist></label>
+        <label>Модель<select value={form.model} onChange={(event) => { if (event.target.value === ADD_MODEL) { setNewModel(form.model); return } setForm({ ...form, model: event.target.value }) }}><option value="">Не указана</option>{modelOptions(models, form.manufacturerId, 'access-point', form.model).map((model) => <option key={model} value={model}>{model}</option>)}<option value={ADD_MODEL}>Добавить модель…</option></select></label>
         <label>Коммутатор доступа<select value={form.switchId} onChange={(event) => setForm({ ...form, switchId: event.target.value })}><option value="">Не выбран</option>{switchOptions(switches, editing?.id).map((device) => <option key={device.id} value={device.id}>{device.hostname} · {device.ip}</option>)}</select></label>
         <label>Порт<input value={form.port} onChange={(event) => setForm({ ...form, port: event.target.value })} placeholder="Например, 7 или Gi1/0/12" /></label>
         <label>Веб-интерфейс точки<input type="url" value={form.webUrl} onChange={(event) => setForm({ ...form, webUrl: event.target.value })} placeholder="https://..." /></label>
@@ -424,6 +438,13 @@ export function AccessPointsPage() {
     </Modal>}
 
     {importError && <Modal title="Импорт не выполнен" onClose={() => setImportError('')}><p role="alert">{importError}</p><div className="modal-actions"><button className="button" onClick={() => setImportError('')}>Закрыть</button></div></Modal>}
+    {newModel !== null && <Modal title="Новая модель" onClose={() => setNewModel(null)}>
+      <form className="form-grid" onSubmit={(event) => { event.preventDefault(); const name = newModel.trim(); if (!name) return; rememberModel({ manufacturerId: form.manufacturerId, name, deviceType: 'access-point' }); setForm({ ...form, model: name }); setNewModel(null) }}>
+        <label className="full">Название модели<input autoFocus required value={newModel} onChange={(event) => setNewModel(event.target.value)} placeholder="Например, WEP-30L" /></label>
+        <p className="page-subtitle full">Модель будет добавлена в справочник производителя и выбрана у этой точки.</p>
+        <div className="modal-actions full"><button type="button" className="button" onClick={() => setNewModel(null)}>Отмена</button><button className="button primary">Добавить и выбрать</button></div>
+      </form>
+    </Modal>}
   </>
 }
 

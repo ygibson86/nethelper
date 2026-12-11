@@ -292,6 +292,43 @@ body:has(.topology-page.workspace-expanded) { overflow: hidden; }
 .accent-swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px currentColor; }
 .accent-swatch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .settings-reset { margin-top: 6px; font-size: .68rem; min-height: 30px; }
+/* Справочник моделей */
+.settings-subsection { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-soft); }
+.settings-subsection h3 { font-size: .88rem; }
+.model-catalog { display: grid; gap: 6px; }
+.model-vendor { border: 1px solid var(--border-soft); border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.model-vendor-head { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 12px; border: 0; background: transparent; color: var(--text); cursor: pointer; text-align: left; }
+.model-vendor-head:hover { background: var(--surface-3); }
+.model-vendor-head svg { flex: none; color: var(--muted); transition: transform .15s; }
+.model-vendor-head svg.rotated { transform: rotate(180deg); }
+.model-vendor-head strong { font-size: .8rem; }
+.model-count { margin-left: auto; color: var(--faint); font-size: .66rem; }
+.model-vendor-body { padding: 4px 12px 12px; border-top: 1px solid var(--border-soft); }
+/* Таблица моделей: имя и тип рядом, без растянутого зазора. */
+.model-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 1px; }
+.model-item { border-bottom: 1px solid var(--border-soft); }
+.model-item:last-child { border-bottom: 0; }
+.model-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 96px 28px 28px; gap: 8px; align-items: center; padding: 5px 2px; font-size: .74rem; }
+.model-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-types { color: var(--muted); font-size: .66rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-used { padding: 0; border: 0; background: transparent; color: var(--accent); font-size: .66rem; text-align: right; cursor: pointer; white-space: nowrap; }
+.model-used:hover:not(:disabled) { text-decoration: underline; }
+.model-used.empty { color: var(--faint); cursor: default; }
+.model-devices { margin: 0 0 6px; padding: 6px 10px; list-style: none; display: grid; gap: 3px; border-left: 2px solid var(--border); background: var(--surface); border-radius: 0 5px 5px 0; }
+.model-devices li { display: flex; gap: 8px; align-items: baseline; font-size: .68rem; }
+.model-devices strong { min-width: 130px; }
+.model-devices span { color: var(--muted); font-family: "JetBrains Mono", Consolas, monospace; }
+.model-row-edit { grid-template-columns: minmax(0, 1fr) auto; }
+.model-row-edit .model-type-choices { grid-column: 1 / -1; }
+.model-row-actions { display: flex; gap: 4px; }
+.model-empty { margin: 8px 0; color: var(--muted); font-size: .72rem; }
+.model-add { display: grid; gap: 8px; padding-top: 8px; }
+.model-type-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.model-type-choices label { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .66rem; }
+.model-type-choices input { width: auto; }
+.model-hint { margin: 8px 0 0; color: var(--faint); font-size: .66rem; }
+.model-remember { margin-top: 6px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: .66rem; cursor: pointer; text-align: left; }
+.model-remember:hover { text-decoration: underline; }
 :root[data-density="compact"] .device-table th,
 :root[data-density="compact"] .device-table td,
 :root[data-density="compact"] .ap-table td { padding-top: 8px; padding-bottom: 8px; }

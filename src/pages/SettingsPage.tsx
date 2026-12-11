@@ -5,6 +5,7 @@ import type { AppData, DeviceType, Manufacturer } from '../types'
 import { Modal } from '../components/Layout'
 import { SafeAction } from '../components/SafeAction'
 import { ManufacturerEditor } from '../components/ManufacturerEditor'
+import { ModelCatalog } from '../components/ModelCatalog'
 import { downloadBackup } from '../backup'
 import { parseAppData } from '../dataValidation'
 import { useFestive } from '../useFestive'
@@ -140,6 +141,10 @@ export function SettingsPage() {
             </div>
           })}</div>
           <form className="vendor-add" onSubmit={addVendor}><input aria-label="Цвет нового производителя" type="color" value={vendor.color} onChange={(event) => setVendor({ ...vendor, color: event.target.value })} /><input aria-label="Сокращение нового производителя" required maxLength={3} placeholder="Код" value={vendor.abbreviation} onChange={(event) => setVendor({ ...vendor, abbreviation: event.target.value })} /><input aria-label="Название нового производителя" required placeholder="Название" value={vendor.name} onChange={(event) => setVendor({ ...vendor, name: event.target.value })} /><button className="button primary"><Plus size={16} /> Добавить</button><div className="vendor-types">{vendorDeviceTypes.map((type) => <label key={type.value}><input type="checkbox" checked={vendor.deviceTypes.includes(type.value)} onChange={(event) => setVendor({ ...vendor, deviceTypes: toggleVendorType(vendor.deviceTypes, type.value, event.target.checked) })} /> {type.label}</label>)}</div></form>
+          <div className="settings-subsection">
+            <div className="settings-card-title"><div><h3>Модели оборудования</h3><p>Подсказки в карточках устройств и при импорте</p></div></div>
+            <ModelCatalog manufacturers={store.manufacturers} />
+          </div>
         </section>
         <section hidden={activeSection !== 'backup'} className="settings-card settings-section backup-card" id="backup" role="tabpanel" aria-labelledby="tab-backup">
           <div className="settings-card-title"><div><h2>Резервная копия</h2><p>Все данные сохраняются в одном JSON-файле</p></div></div>

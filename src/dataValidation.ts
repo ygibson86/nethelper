@@ -41,6 +41,10 @@ export function parseAppData(input: unknown): { data?: AppData; errors: string[]
   const templates = input.configTemplates === undefined ? [] : input.configTemplates
   if (!Array.isArray(templates) || !templates.every((template) => record(template) && nonEmptyStrings(template, ['id']) && requiredStrings(template, ['title', 'description', 'body', 'updatedAt']) && String(template.updatedAt).length <= 128 && ['eltex', 'cisco'].includes(String(template.vendor)) && (template.favorite === undefined || typeof template.favorite === 'boolean'))) errors.push('Некорректные шаблоны конфигураций.')
 
+  // Справочник моделей необязателен: без него устройства работают со свободным полем model.
+  const models = input.models === undefined ? [] : input.models
+  if (!Array.isArray(models) || !models.every((model) => record(model) && nonEmptyStrings(model, ['id', 'manufacturerId']) && requiredStrings(model, ['name']) && String(model.name).length <= 128 && Array.isArray(model.deviceTypes) && model.deviceTypes.every((type) => deviceTypes.has(type as DeviceType)))) errors.push('Некорректный справочник моделей.')
+
   const groups = input.groups === undefined ? undefined : input.groups
   if (groups !== undefined && !strings(groups)) errors.push('Некорректный список групп шкафов.')
   if (!Number.isInteger(input.version) || Number(input.version) <= 0) errors.push('Не указана корректная версия формата данных.')
@@ -68,6 +72,7 @@ export function parseAppData(input: unknown): { data?: AppData; errors: string[]
     topologies: normalizedTopologies,
     corePanels: corePanels.map((panel) => ({ ...panel, rows: Array.isArray((panel as Record<string, unknown>).rows) ? (panel as Record<string, unknown>).rows : [], layoutTemplate: (panel as Record<string, unknown>).layoutTemplate ?? (((panel as Record<string, unknown>).ports as unknown[]).length === 56 ? 'stacked-56' : 'single-28') })),
     configTemplates: templates,
+    models,
   }
   return { data: normalized as unknown as AppData, errors: [] }
 }
