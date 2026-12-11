@@ -182,7 +182,8 @@ export async function registerSsh(app: FastifyInstance, requireAuth: (request: F
           cipher: { append: ['aes128-cbc', 'aes192-cbc', 'aes256-cbc', '3des-cbc'], prepend: [], remove: [] },
           hmac: { append: ['hmac-sha1'], prepend: [], remove: [] },
         } : compatibilityProfile === 'eltex' ? {
-          kex: { append: ['diffie-hellman-group14-sha1'], prepend: [], remove: [] },
+          // OpenSSH 5.x on older Eltex offers only group1/group-exchange SHA-1.
+          kex: { append: ['diffie-hellman-group-exchange-sha1', 'diffie-hellman-group1-sha1', 'diffie-hellman-group14-sha1'], prepend: [], remove: [] },
           serverHostKey: { append: ['ssh-rsa'], prepend: [], remove: [] },
           cipher: { append: ['aes128-cbc'], prepend: [], remove: [] },
         } : undefined
