@@ -31,3 +31,6 @@ certs/
 
 # Deployment backups
 backups/
+
+# Local scratch files (screenshots, comparisons, notes)
+.local-notes/

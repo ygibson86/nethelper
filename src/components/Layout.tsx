@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useNetHelper } from '../store'
 import { logout } from '../api'
 import { useFestive } from '../useFestive'
+import { usePreferences } from '../usePreferences'
 import { GlobalSearch } from './GlobalSearch'
 import { useSaveState } from './saveState'
 
@@ -24,6 +25,7 @@ export function Layout() {
   const location = useLocation()
   const saveState = useSaveState()
   const festive = useFestive()
+  const { preferences, accentCss, density } = usePreferences()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
@@ -59,6 +61,18 @@ export function Layout() {
     document.documentElement.dataset.theme = settings.theme
     document.documentElement.style.fontSize = `${settings.fontSize}px`
   }, [settings])
+
+  // Личные настройки оформления: акцент, плотность, моноширинные IP.
+  useEffect(() => {
+    const root = document.documentElement
+    Object.entries(accentCss).forEach(([name, value]) => root.style.setProperty(name, value))
+    root.style.setProperty('--density', String(density))
+    root.dataset.monoIp = preferences.monoIp ? 'on' : 'off'
+  }, [accentCss, density, preferences.monoIp])
+
+  useEffect(() => {
+    document.documentElement.dataset.density = preferences.density
+  }, [preferences.density])
 
   useEffect(() => {
     const root = document.documentElement
