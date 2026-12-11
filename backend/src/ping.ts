@@ -7,6 +7,15 @@ const MAX_HOSTS = 64
 const CACHE_TTL_MS = 5_000
 const PING_TIMEOUT_MS = 2_500
 const PARALLEL_LIMIT = 12
+// Таймаут одного ICMP-запроса. 1 секунда достаточна для management-сети:
+// реальные ответы приходят за единицы миллисекунд, а мёртвый адрес
+// иначе задерживает весь батч на 2 секунды.
+const PING_WAIT_SECONDS = 1
+// Wi-Fi точки периодически теряют единичные пакеты. Один потерянный пакет не
+// означает, что точка недоступна, поэтому отправляем несколько и считаем узел
+// живым при любом ответе. -i 0.2 ускоряет отправку, чтобы не ждать лишние секунды.
+const PING_COUNT = 3
+const PING_INTERVAL_SECONDS = '0.2'
 
 const bodySchema = z.object({ hosts: z.array(z.string().max(64)).max(MAX_HOSTS) })
 
@@ -34,13 +43,16 @@ function pingOnce(host: string): Promise<PingResult> {
 
   const family = isIP(host) === 6 ? '-6' : '-4'
   const result = new Promise<PingResult>((resolve) => {
-    execFile('ping', [family, '-n', '-c', '1', '-W', '2', host], { timeout: PING_TIMEOUT_MS, killSignal: 'SIGKILL' }, (error, stdout) => {
+    execFile('ping', [family, '-n', '-c', String(PING_COUNT), '-i', PING_INTERVAL_SECONDS, '-W', String(PING_WAIT_SECONDS), host], { timeout: PING_TIMEOUT_MS, killSignal: 'SIGKILL' }, (error, stdout) => {
       if (error && (error as NodeJS.ErrnoException).code === 'ENOENT') {
         resolve({ host, alive: false, error: 'ping_unavailable' })
         return
       }
+      // ping возвращает ненулевой код, если не пришёл НИ ОДИН ответ,
+      // поэтому наличие ответа проверяем по выводу, а не только по коду.
+      const replied = /bytes from [^:]+: .*time[=<]\s*[\d.]+\s*ms/i.test(stdout) || /time[=<]\s*[\d.]+\s*ms/.test(stdout)
       const match = /time[=<]\s*([\d.]+)\s*ms/.exec(stdout)
-      const pinged: PingResult = { host, alive: !error }
+      const pinged: PingResult = { host, alive: replied || !error }
       if (pinged.alive && match) pinged.rtt = Number(match[1])
       remember(host, pinged)
       resolve(pinged)

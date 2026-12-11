@@ -562,6 +562,7 @@ body:has(.topology-page.workspace-expanded) { overflow: hidden; }
 .ap-status-cell { display: flex; align-items: center; min-height: 22px; padding-left: 5px; }
 .ap-ping-up { color: var(--accent); }
 .ap-ping-down { color: var(--danger); }
+.ap-ping-stale { color: #d69b2d; opacity: .7; }
 .ap-ping-unknown { color: var(--muted); opacity: .45; }
 .ap-empty { display: grid; place-items: center; gap: 6px; padding: 42px 16px; color: var(--muted); text-align: center; }
 .ap-empty h2 { color: var(--text); font-size: 1rem; }

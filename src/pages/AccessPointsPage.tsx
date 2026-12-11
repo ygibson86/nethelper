@@ -8,10 +8,11 @@ import { SafeAction } from '../components/SafeAction'
 import { WebInterfaceLink } from '../components/WebInterfaceLink'
 import { pingHosts } from '../api'
 import { accessPoints, accessPointsCsv, buildApImport, isValidIpv4, isValidMac, normalizeMac, resolveUplink, type ApImportPlan } from '../accessPoints'
+import { STALE_AFTER_MS } from '../usePing'
 import { normalizeWebUrl } from '../webUrl'
 
 type SortKey = 'hostname' | 'location' | 'switch' | 'status'
-type PingState = { status: 'checking' | 'up' | 'down'; rtt?: number; checkedAt: number }
+type PingState = { status: 'checking' | 'up' | 'down' | 'stale' | 'unknown'; rtt?: number; checkedAt: number }
 
 const PING_INTERVAL_MS = 30_000
 const PING_BATCH = 64
@@ -74,15 +75,22 @@ export function AccessPointsPage() {
     })
   }, [points, query, sort, switches])
 
-  /** Сортировка по статусу считается отдельно: иначе опрос статусов перезапускал бы сам себя. */
+  /**
+   * Точки без ответа всегда поднимаются наверх, независимо от выбранной сортировки.
+   * Внутри групп сохраняется обычный порядок. Порядок «проблемные сверху»
+   * считаем от статусов, а не от `filtered`, чтобы опрос не перезапускал сам себя.
+   */
   const visible = useMemo(() => {
-    if (sort !== 'status') return filtered
-    const rank = (device: NetworkSwitch) => {
-      const state = ping[device.ip.trim()]
-      if (!state) return 1
-      return state.status === 'down' ? 0 : 2
+    const isDown = (device: NetworkSwitch) => ping[device.ip.trim()]?.status === 'down'
+    if (sort === 'status') {
+      // При сортировке по статусу: сначала нет ответа, затем остальные по имени.
+      const rank = (device: NetworkSwitch) => ping[device.ip.trim()]?.status === 'down' ? 0 : 1
+      return [...filtered].sort((left, right) => rank(left) - rank(right) || left.hostname.localeCompare(right.hostname, 'ru', { numeric: true }))
     }
-    return [...filtered].sort((left, right) => rank(left) - rank(right) || left.hostname.localeCompare(right.hostname, 'ru', { numeric: true }))
+    // При остальных сортировках порядок сохраняется, но недоступные точки
+    // поднимаются наверх — их нужно видеть первыми.
+    const ordered = [...filtered].sort((left, right) => Number(isDown(right)) - Number(isDown(left)))
+    return ordered
   }, [filtered, sort, ping])
 
   const unlinked = useMemo(() => points.filter((device) => !resolveUplink(device, switches)), [points, switches])
@@ -102,9 +110,18 @@ export function AccessPointsPage() {
     return () => document.removeEventListener('keydown', handler)
   }, [selectedId])
 
-  /** ICMP опрашивается только пока страница точек открыта и видима. */
+  /**
+   * ICMP опрашивается только пока страница точек открыта и видима.
+   *
+   * Важно: опрашиваются ВСЕ точки, а не отфильтрованные. Раньше зависимостью был
+   * `filtered`, который пересоздаётся при каждом изменении поиска и при каждом
+   * сохранении статусов — из-за этого опрос бесконечно перезапускался, и точки
+   * могли застревать в красном. Зависимость — стабильная подпись из адресов.
+   */
+  const pingHostsSignature = useMemo(() => [...new Set(points.map((device) => device.ip.trim()).filter((ip) => isValidIpv4(ip)))].sort().join(','), [points])
+
   useEffect(() => {
-    const hosts = [...new Set(filtered.map((device) => device.ip.trim()).filter((ip) => isValidIpv4(ip)))]
+    const hosts = pingHostsSignature ? pingHostsSignature.split(',') : []
     if (!hosts.length) return
     let disposed = false
     let timer: number | undefined
@@ -121,9 +138,25 @@ export function AccessPointsPage() {
         for (const response of responses) for (const result of response.results) {
           next[result.host] = { status: result.alive ? 'up' : 'down', rtt: result.rtt, checkedAt }
         }
-        setPing((previous) => ({ ...previous, ...next }))
+        // Ответ API не содержит адреса — значит проверка для него не выполнилась.
+        // Оставляем прежний статус, но помечаем данные как устаревшие, а не «down».
+        setPing((previous) => {
+          const merged: Record<string, PingState> = { ...previous, ...next }
+          for (const host of hosts) {
+            if (!next[host] && !merged[host]) merged[host] = { status: 'unknown', checkedAt: 0 }
+          }
+          return merged
+        })
       } catch {
-        /* тихо: индикатор просто останется прежним */
+        // Сетевая ошибка API — это не «точка недоступна». Помечаем все как устаревшие.
+        setPing((previous) => {
+          const next = { ...previous }
+          for (const host of hosts) {
+            const old = previous[host]
+            if (old) next[host] = { ...old, status: 'stale' }
+          }
+          return next
+        })
       } finally {
         if (!disposed) {
           setPingsActive(false)
@@ -135,7 +168,15 @@ export function AccessPointsPage() {
     const wake = () => { if (document.visibilityState === 'visible') { window.clearTimeout(timer); void poll() } }
     document.addEventListener('visibilitychange', wake)
     return () => { disposed = true; window.clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
-  }, [filtered])
+  }, [pingHostsSignature])
+
+  // Статус устаревает: если ответа не было дольше STALE_AFTER_MS, это «нет данных»,
+  // а не «не отвечает». Иначе одна сетевая заминка навсегда оставляет точку красной.
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const tick = window.setInterval(() => setNow(Date.now()), 5000)
+    return () => window.clearInterval(tick)
+  }, [])
 
   const openAdd = () => {
     setEditing(null)
@@ -255,7 +296,15 @@ export function AccessPointsPage() {
     alert(`Коммутатор ${device.hostname} не найден ни на одной схеме.`)
   }
 
-  const pingFor = (device: NetworkSwitch) => ping[device.ip.trim()]
+  // Статус с учётом устаревания: старые данные не должны выглядеть как «не отвечает».
+  const pingFor = (device: NetworkSwitch): PingState | undefined => {
+    const state = ping[device.ip.trim()]
+    if (!state) return undefined
+    if (state.status === 'up' || state.status === 'down') {
+      if (state.checkedAt && now - state.checkedAt > STALE_AFTER_MS) return { ...state, status: 'stale' }
+    }
+    return state
+  }
   const counters = useMemo(() => {
     const models = new Map<string, number>()
     for (const device of points) if (device.model) models.set(device.model, (models.get(device.model) ?? 0) + 1)
@@ -298,7 +347,7 @@ export function AccessPointsPage() {
               <td>{device.mac ?? <span>MAC не указан</span>}</td>
               <td>{uplink?.switchDevice?.hostname ?? uplink?.address ?? <span>не привязана</span>}<span>{uplink?.switchDevice ? uplink.address : uplink?.address ? 'вне инвентаря' : ''}</span></td>
               <td>{uplink?.port || '—'}</td>
-              <td><div className="ap-status-cell"><span className={`ap-ping ap-ping-${state?.status ?? 'unknown'}`} title={state ? `${state.status === 'up' ? 'отвечает' : 'нет ответа'}${state.rtt ? `, ${state.rtt} мс` : ''} · ${new Date(state.checkedAt).toLocaleTimeString('ru')} · по последнему известному IP` : 'ещё не проверялось'} /></div></td>
+              <td><div className="ap-status-cell"><span className={`ap-ping ap-ping-${state?.status ?? 'unknown'}`} title={state ? `${state.status === 'up' ? 'отвечает' : state.status === 'down' ? 'не отвечает' : 'нет свежих данных'}${state.rtt ? `, ${state.rtt} мс` : ''}${state.checkedAt ? ` · ${new Date(state.checkedAt).toLocaleTimeString('ru')}` : ''} · по последнему известному IP` : 'ещё не проверялось'} /></div></td>
               <td><div className="toolbar" onClick={(event) => event.stopPropagation()}>
                 {uplink?.switchDevice && <button className="icon-button" title={`Терминал ${uplink.switchDevice.hostname}`} aria-label={`Терминал ${uplink.switchDevice.hostname}`} onClick={() => openTerminal(uplink.switchDevice!.id)}><Terminal size={16} /></button>}
                 <WebInterfaceLink url={device.webUrl} className="icon-button" compact label={`Веб-интерфейс ${device.hostname}`} />
