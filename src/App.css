@@ -356,9 +356,15 @@ body:has(.topology-page.workspace-expanded) { overflow: hidden; }
 .ap-issue-button:hover { background: var(--accent-hover); }
 /* Результат проверки подсети */
 .printer-scan-result { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: .74rem; }
+.printer-scan-result.ok { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .printer-scan-result.warn { border-color: rgba(214, 155, 45, .45); background: color-mix(in srgb, #d69b2d 8%, var(--surface)); }
 .printer-scan-result p { margin: 0; color: var(--muted); }
+.printer-scan-result p + p { margin-top: 6px; }
+.printer-scan-title { color: var(--text) !important; font-weight: 600; }
+.printer-scan-title strong { color: var(--accent); }
+.printer-scan-partial { color: #b8791f; font-weight: 400; }
 .printer-scan-result strong { color: #b8791f; }
+.printer-scan-result.ok strong { color: var(--accent); }
 .printer-scan-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
 .printer-scan-list li { display: flex; align-items: center; gap: 10px; }
 .printer-scan-list code { font-family: "JetBrains Mono", Consolas, monospace; font-size: .78rem; font-weight: 700; color: var(--text); min-width: 120px; }

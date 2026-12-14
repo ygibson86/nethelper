@@ -32,7 +32,7 @@ export function PrintersPage() {
   const [manual, setManual] = useState<typeof emptyManual | null>(null)
   const [manualError, setManualError] = useState('')
   /** Проверка подсети: адреса, которые отвечают, но отсутствуют в реестре. */
-  const [scanState, setScanState] = useState<{ busy: boolean; unknown: string[] | null; error: string }>({ busy: false, unknown: null, error: '' })
+  const [scanState, setScanState] = useState<{ busy: boolean; unknown: string[] | null; error: string; checked: number; alive: number; failed: number }>({ busy: false, unknown: null, error: '', checked: 0, alive: 0, failed: 0 })
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -120,21 +120,25 @@ export function PrintersPage() {
 
   /** Проверка подсети: кто отвечает, но отсутствует в реестре. */
   const scan = async () => {
-    setScanState({ busy: true, unknown: null, error: '' })
+    setScanState({ busy: true, unknown: null, error: '', checked: 0, alive: 0, failed: 0 })
     try {
       const probe = (hosts: string[]) => pingHosts(hosts).then((response) => response.results)
-      const alive = await scanSubnet(probe)
+      const { alive, failedBatches, totalBatches } = await scanSubnet(probe)
+      if (!alive.length && failedBatches > 0) {
+        setScanState({ busy: false, unknown: null, error: `Не удалось проверить подсеть: ${failedBatches} из ${totalBatches} пачек не ответили. Повторите позже.`, checked: 0, alive: 0, failed: failedBatches })
+        return
+      }
       const unknown = unknownResponders(useNetHelper.getState().printers ?? [], alive)
-      setScanState({ busy: false, unknown, error: '' })
+      setScanState({ busy: false, unknown, error: '', checked: 253, alive: alive.length, failed: failedBatches })
     } catch (reason) {
-      setScanState({ busy: false, unknown: null, error: reason instanceof Error ? reason.message : 'Не удалось просканировать подсеть.' })
+      setScanState({ busy: false, unknown: null, error: reason instanceof Error ? reason.message : 'Не удалось просканировать подсеть.', checked: 0, alive: 0, failed: 0 })
     }
   }
 
   const startManualFrom = (ip: string) => {
     setManual({ ...emptyManual, ip, name: nameFromIp(ip) })
     setManualError('')
-    setScanState({ busy: false, unknown: scanState.unknown, error: '' })
+    setScanState({ busy: false, unknown: scanState.unknown, error: '', checked: scanState.checked, alive: scanState.alive, failed: scanState.failed })
   }
 
   return <>
@@ -155,10 +159,14 @@ export function PrintersPage() {
       {stats.notOnServer > 0 && <span className="page-summary-warn">Нет на принт-сервере: <strong>{stats.notOnServer}</strong></span>}
     </div>
 
-    {scanState.unknown && <div className={scanState.unknown.length ? 'printer-scan-result warn' : 'printer-scan-result'}>
+    {scanState.unknown && <div className={scanState.unknown.length ? 'printer-scan-result warn' : 'printer-scan-result ok'} role="status">
+      <p className="printer-scan-title">
+        Проверено 253 адреса · ответили <strong>{scanState.alive}</strong>
+        {scanState.failed > 0 && <span className="printer-scan-partial"> · {scanState.failed} пачек не проверено</span>}
+      </p>
       {scanState.unknown.length
         ? <><p>Отвечают, но отсутствуют в реестре: <strong>{scanState.unknown.length}</strong></p><ul className="printer-scan-list">{scanState.unknown.map((ip) => <li key={ip}><code>{ip}</code><button className="button" onClick={() => startManualFrom(ip)}>Добавить</button></li>)}</ul></>
-        : <p>Все отвечающие адреса уже в реестре.</p>}
+        : <p>Все отвечающие адреса уже в реестре — расхождений нет.</p>}
     </div>}
     {scanState.error && <p className="field-error" role="alert">{scanState.error}</p>}
 

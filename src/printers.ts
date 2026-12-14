@@ -314,19 +314,24 @@ export function unknownResponders(printers: Printer[], responders: string[]): st
 export async function scanSubnet(
   probe: (hosts: string[]) => Promise<{ host: string; alive: boolean }[]>,
   batchSize = 32,
-): Promise<string[]> {
+): Promise<{ alive: string[]; failedBatches: number; totalBatches: number }> {
   const all: string[] = []
   for (let last = 2; last <= 254; last += 1) all.push(`${PRINTER_PREFIX}${last}`)
 
   const alive: string[] = []
+  let failedBatches = 0
+  let totalBatches = 0
+
   for (let index = 0; index < all.length; index += batchSize) {
     const batch = all.slice(index, index + batchSize)
+    totalBatches += 1
     try {
       const results = await probe(batch)
       for (const item of results) if (item.alive) alive.push(item.host)
     } catch {
-      // Пачка не проверилась — продолжаем, чтобы не терять остальной диапазон.
+      // Пачка не проверилась (сеть или лимит API) — считаем и продолжаем.
+      failedBatches += 1
     }
   }
-  return alive.sort((left, right) => ipSortKey(left).localeCompare(ipSortKey(right)))
+  return { alive: alive.sort((left, right) => ipSortKey(left).localeCompare(ipSortKey(right))), failedBatches, totalBatches }
 }
