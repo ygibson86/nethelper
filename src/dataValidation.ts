@@ -45,6 +45,10 @@ export function parseAppData(input: unknown): { data?: AppData; errors: string[]
   const models = input.models === undefined ? [] : input.models
   if (!Array.isArray(models) || !models.every((model) => record(model) && nonEmptyStrings(model, ['id', 'manufacturerId']) && requiredStrings(model, ['name']) && String(model.name).length <= 128 && Array.isArray(model.deviceTypes) && model.deviceTypes.every((type) => deviceTypes.has(type as DeviceType)))) errors.push('Некорректный справочник моделей.')
 
+  // Реестр принтеров необязателен: старые данные без него продолжают работать.
+  const printerList = input.printers === undefined ? [] : input.printers
+  if (!Array.isArray(printerList) || !printerList.every((printer) => record(printer) && nonEmptyStrings(printer, ['id']) && requiredStrings(printer, ['name', 'ip', 'location', 'model']) && String(printer.name).length <= 256 && String(printer.ip).length <= 256 && (printer.state === undefined || String(printer.state).length <= 128) && (printer.note === undefined || String(printer.note).length <= 1000) && (printer.ipIssued === undefined || typeof printer.ipIssued === 'boolean') && (printer.notOnServer === undefined || typeof printer.notOnServer === 'boolean') && (printer.reachable === undefined || typeof printer.reachable === 'boolean') && (printer.issuedAt === undefined || String(printer.issuedAt).length <= 64) && (printer.checkedAt === undefined || String(printer.checkedAt).length <= 64) && (printer.seenAt === undefined || String(printer.seenAt).length <= 64))) errors.push('Некорректный реестр принтеров.')
+
   const groups = input.groups === undefined ? undefined : input.groups
   if (groups !== undefined && !strings(groups)) errors.push('Некорректный список групп шкафов.')
   if (!Number.isInteger(input.version) || Number(input.version) <= 0) errors.push('Не указана корректная версия формата данных.')

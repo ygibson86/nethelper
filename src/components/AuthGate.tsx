@@ -19,6 +19,7 @@ function snapshot(state: AppData): AppData {
     settings: state.settings,
     configTemplates: state.configTemplates,
     models: state.models,
+    printers: state.printers,
   }
 }
 

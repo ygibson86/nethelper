@@ -10,6 +10,7 @@ import { AccessPointsPage } from './pages/AccessPointsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TemplatesPage } from './pages/TemplatesPage'
 import { DataQualityPage } from './pages/DataQualityPage'
+import { PrintersPage } from './pages/PrintersPage'
 import { TopologyPage } from './pages/TopologyPage'
 
 const SshTerminalPage = lazy(() => import('./pages/SshTerminalPage').then((module) => ({ default: module.SshTerminalPage })))
@@ -26,6 +27,7 @@ function App() {
         <Route index element={<Navigate to="/racks" replace />} />
         <Route path="racks" element={<RacksRoute />} />
         <Route path="access-points" element={<AccessPointsPage />} />
+        <Route path="printers" element={<PrintersPage />} />
         <Route path="topology" element={<TopologyPage />} />
         <Route path="topology/:id" element={<TopologyPage />} />
         <Route path="core" element={<CorePage />} />

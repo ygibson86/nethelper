@@ -329,6 +329,40 @@ body:has(.topology-page.workspace-expanded) { overflow: hidden; }
 .model-hint { margin: 8px 0 0; color: var(--faint); font-size: .66rem; }
 .model-remember { margin-top: 6px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: .66rem; cursor: pointer; text-align: left; }
 .model-remember:hover { text-decoration: underline; }
+/* Принтеры */
+/* Сводка над таблицей: единый вид для точек доступа и принтеров */
+.page-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 0 0 14px; color: var(--muted); font-size: .72rem; }
+.page-summary strong { color: var(--text); font-size: .85rem; margin-left: 4px; }
+.page-summary-warn, .page-summary-warn strong { color: var(--danger); }
+.page-summary-note { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.printer-toolbar { margin-bottom: 12px; gap: 10px; }
+.printer-table td { vertical-align: top; }
+.printer-name { font-size: .78rem; }
+.printer-ip { font-family: "JetBrains Mono", Consolas, monospace; font-size: .82rem; font-weight: 700; color: var(--text); }
+.printer-missing { color: var(--faint); font-size: .72rem; }
+.printer-issued { display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; color: var(--accent); background: var(--accent-soft); font-size: .6rem; font-weight: 600; }
+.printer-ok { color: var(--faint); font-size: .68rem; }
+.printer-warn-list { margin: 0; padding: 0 0 0 14px; display: grid; gap: 2px; color: #b8791f; font-size: .66rem; line-height: 1.35; }
+.printer-warn-list li { list-style: disc; }
+.printer-issue-box { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.printer-issue-ip { font-family: "JetBrains Mono", Consolas, monospace; font-size: 1.6rem; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.printer-issue-name { color: var(--muted); font-size: .8rem; }
+.printer-issue-name strong { color: var(--text); font-family: "JetBrains Mono", Consolas, monospace; }
+.printer-issue-busy { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .78rem; }
+.printer-issue-hint { color: var(--faint); font-size: .68rem; }
+.printer-name-hint { margin: -6px 0 0; color: var(--faint); font-size: .66rem; }
+.printer-name-hint strong { color: var(--accent); font-family: "JetBrains Mono", Consolas, monospace; }
+.ap-issue-button { background: var(--accent); border-color: var(--accent); color: #07150f; font-weight: 650; }
+.ap-issue-button:hover { background: var(--accent-hover); }
+/* Результат проверки подсети */
+.printer-scan-result { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: .74rem; }
+.printer-scan-result.warn { border-color: rgba(214, 155, 45, .45); background: color-mix(in srgb, #d69b2d 8%, var(--surface)); }
+.printer-scan-result p { margin: 0; color: var(--muted); }
+.printer-scan-result strong { color: #b8791f; }
+.printer-scan-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.printer-scan-list li { display: flex; align-items: center; gap: 10px; }
+.printer-scan-list code { font-family: "JetBrains Mono", Consolas, monospace; font-size: .78rem; font-weight: 700; color: var(--text); min-width: 120px; }
+.printer-scan-list .button { min-height: 28px; padding: 3px 10px; font-size: .7rem; }
 :root[data-density="compact"] .device-table th,
 :root[data-density="compact"] .device-table td,
 :root[data-density="compact"] .ap-table td { padding-top: 8px; padding-bottom: 8px; }

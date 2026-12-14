@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { AppData, AppSettings, ConfigTemplate, CorePanel, DeviceModel, DeviceType, Manufacturer, NetworkSwitch, Rack, Topology } from './types'
+import type { AppData, AppSettings, ConfigTemplate, CorePanel, DeviceModel, DeviceType, Manufacturer, NetworkSwitch, Printer, Rack, Topology } from './types'
 import { importedRacks, importedSwitches } from './importedInfrastructure'
 import { applyCoreLayout, inferCoreRows } from './coreLayouts'
 
@@ -141,6 +141,7 @@ const initialData: AppData = {
   settings: { theme: 'dark', fontSize: 15, portsPerRow: 24, pingEnabled: false },
   configTemplates: importedTemplates,
   models: [],
+  printers: [],
 }
 
 
@@ -174,6 +175,9 @@ interface NetHelperStore extends AppData {
   deleteModel: (id: string) => void
   /** Добавляет модель в справочник, если такой ещё нет. Возвращает id модели или null. */
   rememberModel: (input: { manufacturerId: string; name: string; deviceType: DeviceType }) => string | null
+  addPrinter: (input: Omit<Printer, 'id'>) => string
+  updatePrinter: (id: string, patch: Partial<Omit<Printer, 'id'>>) => void
+  deletePrinter: (id: string) => void
   updateSettings: (patch: Partial<AppSettings>) => void
   addConfigTemplate: (input: Omit<ConfigTemplate, 'id' | 'updatedAt'>) => void
   updateConfigTemplate: (id: string, patch: Partial<Omit<ConfigTemplate, 'id'>>) => void
@@ -311,6 +315,13 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
     }
     return get().addModel({ manufacturerId, name: trimmed, deviceTypes: [deviceType] })
   },
+  addPrinter: (input) => {
+    const printer: Printer = { ...input, id: uid('printer') }
+    set((state) => ({ printers: [...(state.printers ?? []), printer] }))
+    return printer.id
+  },
+  updatePrinter: (id, patch) => set((state) => ({ printers: (state.printers ?? []).map((printer) => printer.id === id ? { ...printer, ...patch } : printer) })),
+  deletePrinter: (id) => set((state) => ({ printers: (state.printers ?? []).filter((printer) => printer.id !== id) })),
   updateSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
   addConfigTemplate: (input) => set((state) => ({ configTemplates: [...state.configTemplates, { ...input, id: uid('tpl'), updatedAt: new Date().toISOString() }] })),
   updateConfigTemplate: (id, patch) => set((state) => ({ configTemplates: state.configTemplates.map((item) => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) })),
@@ -327,6 +338,7 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
       }) })),
       configTemplates: Array.isArray(data.configTemplates) ? data.configTemplates : [],
       models: Array.isArray(data.models) ? data.models : [],
+      printers: Array.isArray(data.printers) ? data.printers : [],
     })
   },
   resetData: () => set({ ...initialData }),
@@ -365,6 +377,7 @@ export const useNetHelper = create<NetHelperStore>()(persist((set, get) => ({
       }),
       configTemplates: Array.isArray(data.configTemplates) ? data.configTemplates : [],
       models: Array.isArray(data.models) ? data.models : [],
+      printers: Array.isArray(data.printers) ? data.printers : [],
     }
   },
 }))

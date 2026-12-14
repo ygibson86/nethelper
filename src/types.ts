@@ -130,14 +130,54 @@ export interface ConfigTemplate {
  * Справочник необязателен: поле `model` у устройства остаётся свободным текстом,
  * поэтому старые данные и импорт без справочника продолжают работать.
  */
-export interface DeviceModel {
-  id: string
+export interface DeviceModel {  id: string
   /** Производитель, к которому относится модель. */
   manufacturerId: string
   /** Название модели так, как его пишут на устройстве. */
   name: string
   /** Типы оборудования, для которых применима модель. */
   deviceTypes: DeviceType[]
+}
+
+/**
+ * Принтер из реестра сетевых принтеров.
+ * Отдельный список, не пересекается с оборудованием в шкафах.
+ */
+export interface Printer {
+  id: string
+  /** Имя очереди или принтера. */
+  name: string
+  /** Текущий IPv4. Может быть пустым: адрес ещё не выдан или принтер перенаправлен. */
+  ip: string
+  /** Место установки. */
+  location: string
+  /** Модель. Необязательна. */
+  model: string
+  /** Состояние очереди из выгрузки принт-сервера: Готов, Отключен и т.п. */
+  state?: string
+  /** Комментарий из выгрузки: там бывает и место, и модель, и служебные пометки. */
+  note?: string
+  /** true, если адрес выдан системой и ещё не заведён на принт-сервере. */
+  ipIssued?: boolean
+  /** Когда адрес выдан (ISO). */
+  issuedAt?: string
+  /** Когда запись последний раз встречалась в выгрузке принт-сервера (ISO). */
+  seenAt?: string
+  /** true, если принтера нет в выгрузке принт-сервера: заведён только в NetHelper. */
+  notOnServer?: boolean
+  /** Результат последней проверки ICMP: отвечает ли устройство по адресу. */
+  reachable?: boolean
+  /** Когда проверяли доступность (ISO). */
+  checkedAt?: string
+}
+
+/** Итог импорта выгрузки принт-сервера. */
+export interface PrinterImportResult {
+  created: number
+  updated: number
+  unchanged: number
+  skipped: number
+  warnings: string[]
 }
 
 export interface AppData {
@@ -152,4 +192,6 @@ export interface AppData {
   configTemplates: ConfigTemplate[]
   /** Справочник моделей. Необязателен: если его нет, работают свободные значения. */
   models?: DeviceModel[]
+  /** Реестр принтеров. Отдельный список, не связан со шкафами. */
+  printers?: Printer[]
 }

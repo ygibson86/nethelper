@@ -336,16 +336,16 @@ export function AccessPointsPage() {
       </div>
     </header>
 
+    <div className="page-summary" role="status">
+      <span>Всего: <strong>{points.length}</strong></span>
+      {counters.models.map(([model, count]) => <span key={model}>{model}: <strong>{count}</strong></span>)}
+      <span className={unlinked.length ? 'page-summary-warn' : ''}>Без привязки: <strong>{unlinked.length}</strong></span>
+      <span className="page-summary-note">{pingsActive ? <><Loader2 size={13} className="ap-spin" /> проверка статуса…</> : 'Статус проверяется, пока открыта эта страница'}</span>
+    </div>
+
     <div className="ap-search-row">
       <div className="search-box"><Search size={19} /><input aria-label="Поиск точек доступа" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по имени, месту, IP, MAC, коммутатору и порту..." />{query && <button className="icon-button" aria-label="Очистить поиск" onClick={() => setQuery('')}><X size={16} /></button>}</div>
       <label className="table-sort">Сортировка <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)}><option value="hostname">По имени</option><option value="status">По статусу</option><option value="location">По месту</option><option value="switch">По коммутатору</option></select></label>
-    </div>
-
-    <div className="ap-summary" role="status">
-      <span><strong>{points.length}</strong> точек</span>
-      {counters.models.map(([model, count]) => <span key={model}>{model} — <strong>{count}</strong></span>)}
-      <span className={unlinked.length ? 'ap-summary-warn' : ''}>{unlinked.length ? `Без привязки: ${unlinked.length}` : 'Все привязаны'}</span>
-      <span className="ap-summary-ping">{pingsActive ? <><Loader2 size={13} className="ap-spin" /> проверка статуса…</> : 'Статус проверяется, пока открыта эта страница'}</span>
     </div>
 
     <div className="device-table-wrap">

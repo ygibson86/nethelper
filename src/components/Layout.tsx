@@ -1,4 +1,4 @@
-import { Boxes, Cable, FileCode2, ListChecks, LogOut, Menu, Moon, Network, Radio, Settings, SquareTerminal, Sun, X } from 'lucide-react'
+import { Boxes, Cable, FileCode2, ListChecks, LogOut, Menu, Moon, Network, Printer, Radio, Settings, SquareTerminal, Sun, X } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNetHelper } from '../store'
@@ -11,6 +11,7 @@ import { useSaveState } from './saveState'
 const pageNames: Record<string, string> = {
   racks: 'Шкафы',
   'access-points': 'Точки доступа',
+  printers: 'Принтеры',
   topology: 'Схемы',
   core: 'Core-коммутаторы',
   templates: 'Шаблоны',
@@ -32,7 +33,7 @@ export function Layout() {
   const saveLabel = saveState.status === 'saving' ? 'Сохранение…' : saveState.status === 'dirty' ? 'Есть несохранённые изменения' : saveState.status === 'error' ? 'Ошибка сохранения' : saveState.status === 'conflict' ? 'Конфликт изменений' : 'Все изменения сохранены'
   const recoveryData = () => {
     const state = useNetHelper.getState()
-    return { version: state.version, manufacturers: state.manufacturers, switches: state.switches, racks: state.racks, groups: state.groups, topologies: state.topologies, corePanels: state.corePanels, settings: state.settings, configTemplates: state.configTemplates, models: state.models }
+    return { version: state.version, manufacturers: state.manufacturers, switches: state.switches, racks: state.racks, groups: state.groups, topologies: state.topologies, corePanels: state.corePanels, settings: state.settings, configTemplates: state.configTemplates, models: state.models, printers: state.printers }
   }
   const downloadRecovery = () => {
     const blob = new Blob([JSON.stringify(recoveryData(), null, 2)], { type: 'application/json' })
@@ -120,6 +121,7 @@ export function Layout() {
         <nav className="main-nav" aria-label="Основная навигация">
           <NavLink to="/racks" onClick={() => setMobileNavOpen(false)}><Boxes size={19} /> Шкафы</NavLink>
           <NavLink to="/access-points" onClick={() => setMobileNavOpen(false)}><Radio size={19} /> Точки доступа</NavLink>
+          <NavLink to="/printers" onClick={() => setMobileNavOpen(false)}><Printer size={19} /> Принтеры</NavLink>
           <NavLink to="/topology" onClick={() => setMobileNavOpen(false)}><Network size={19} /> Схемы</NavLink>
           <NavLink to="/core" onClick={() => setMobileNavOpen(false)}><Cable size={19} /> Core-коммутаторы</NavLink>
           <NavLink to="/templates" onClick={() => setMobileNavOpen(false)}><FileCode2 size={19} /> Шаблоны</NavLink>
